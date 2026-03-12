@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reimpresión DTE — GrupoRVQ</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --bg:#f5f2eb; --surface:#fff; --surface2:#faf8f3; --border:#e0dbd0;
+  --accent:#c8391a; --accent2:#1a5c8a; --text:#1a1814; --muted:#8a8479;
+  --success:#2d6a2d; --warning:#8a5a00;
+  --mono:'Space Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+header{background:var(--text);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.h-left{display:flex;align-items:center;gap:12px;}
+.hamburger{background:none;border:none;cursor:pointer;padding:6px;display:flex;flex-direction:column;gap:5px;border-radius:3px;transition:background .15s;}
+.hamburger:hover{background:rgba(255,255,255,.1);}
+.hamburger span{display:block;width:20px;height:2px;background:#fff;border-radius:2px;transition:all .25s cubic-bezier(.4,0,.2,1);transform-origin:center;}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+.logo{font-family:var(--mono);font-size:13px;color:#fff;letter-spacing:1px;}
+.logo span{color:var(--accent);}
+.logo-sub{font-family:var(--mono);font-size:10px;color:#555;letter-spacing:2px;text-transform:uppercase;border-left:1px solid #333;padding-left:12px;}
+.h-right{display:flex;align-items:center;gap:8px;}
+.sdot{width:8px;height:8px;border-radius:50%;background:#444;transition:background .3s;}
+.sdot.online{background:#4caf50;box-shadow:0 0 6px #4caf5066;}
+.sdot.loading{background:#ffb300;animation:blink .6s infinite;}
+.sdot.error{background:var(--accent);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.stxt{font-family:var(--mono);font-size:9px;color:#666;}
+
+/* DRAWER */
+.d-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;backdrop-filter:blur(2px);}
+.d-overlay.open{display:block;}
+.drawer{position:fixed;top:0;left:0;height:100vh;width:300px;background:var(--surface);border-right:1px solid var(--border);z-index:100;transform:translateX(-100%);transition:transform .3s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;}
+.drawer.open{transform:translateX(0);}
+.d-head{background:var(--text);padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.d-head h2{font-family:var(--mono);font-size:11px;color:#fff;letter-spacing:2px;text-transform:uppercase;}
+.d-close{background:none;border:none;color:#888;font-size:20px;cursor:pointer;line-height:1;}
+.d-close:hover{color:#fff;}
+.d-body{flex:1;overflow-y:auto;padding:20px;}
+.sec-title{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.d-section{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border);}
+.d-section:last-child{border-bottom:none;margin-bottom:0;}
+.note{font-size:11px;color:var(--warning);line-height:1.6;padding:8px 10px;background:#fff8e8;border-left:3px solid #ffb300;border-radius:2px;margin-bottom:12px;}
+.note-info{font-size:11px;color:var(--accent2);line-height:1.6;padding:8px 10px;background:#e8f4ff;border-left:3px solid var(--accent2);border-radius:2px;margin-bottom:12px;}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:10px;}
+.fld:last-child{margin-bottom:0;}
+.fld label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.fld input,.fld select{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:8px 12px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;transition:border-color .15s;}
+.fld input:focus,.fld select:focus{border-color:var(--accent2);background:#fff;}
+.log-box{background:var(--text);border-radius:3px;padding:10px 12px;font-family:var(--mono);font-size:10px;color:#888;line-height:1.7;max-height:200px;overflow-y:auto;min-height:60px;}
+.log-box .ok{color:#4caf50;} .log-box .er{color:var(--accent);} .log-box .inf{color:#ffb300;}
+
+/* MAIN */
+.main{max-width:900px;margin:0 auto;padding:32px 24px;}
+.steps{display:flex;gap:0;margin-bottom:24px;}
+.step{flex:1;text-align:center;padding:10px 0;font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-bottom:2px solid var(--border);color:var(--muted);transition:all .2s;}
+.step.active{color:var(--accent);border-bottom-color:var(--accent);}
+.step.done{color:var(--success);border-bottom-color:var(--success);}
+.step-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:28px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.step-label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);margin-bottom:18px;}
+.login-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.search-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:24px;}
+.tab{padding:10px 18px;font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover:not(.active){color:var(--text);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* BUTTONS */
+.btn{padding:10px 22px;border:none;border-radius:3px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .15s;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover:not(:disabled){background:#a02d14;}
+.btn-dark{background:var(--text);color:#fff;}
+.btn-dark:hover:not(:disabled){background:#333;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--text);color:var(--text);}
+.btn-success{background:var(--success);color:#fff;}
+.btn-success:hover:not(:disabled){background:#1e4a1e;}
+.btn-blue{background:var(--accent2);color:#fff;}
+.btn-blue:hover:not(:disabled){background:#144a70;}
+
+/* IFRAME */
+.iframe-container{border-radius:6px;overflow:hidden;border:2px solid var(--text);}
+.iframe-header{background:var(--text);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;}
+.iframe-header .lbl{font-family:var(--mono);font-size:10px;color:#aaa;letter-spacing:1px;}
+.iframe-header .url{font-family:var(--mono);font-size:9px;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:380px;}
+#portal-iframe{width:100%;height:580px;border:none;display:block;background:#fff;}
+
+/* JSON DROP */
+.json-drop{border:2px dashed var(--border);border-radius:6px;padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2);}
+.json-drop:hover,.json-drop.dragover{border-color:var(--accent);background:#fff5f3;}
+.json-drop .ico{font-size:36px;margin-bottom:10px;opacity:.5;}
+.json-drop p{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;}
+.json-drop p b{color:var(--accent);}
+textarea.json-input{width:100%;min-height:130px;background:var(--text);border:1px solid #333;border-radius:4px;padding:12px;font-family:var(--mono);font-size:11px;color:#aaa;resize:vertical;outline:none;margin-top:12px;}
+textarea.json-input:focus{border-color:#555;}
+
+/* RESULTS */
+.res-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.res-label{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.res-label span{color:var(--accent);}
+.cards{display:flex;flex-direction:column;gap:10px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px 20px;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:16px;transition:border-color .15s,box-shadow .15s;}
+.card:hover{border-color:#bbb;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.card-tipo{font-family:var(--mono);font-size:11px;font-weight:700;padding:4px 10px;border-radius:2px;letter-spacing:1px;text-align:center;}
+.card-num{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;text-align:center;}
+.tipo-ccf{background:#fde8e3;color:var(--accent);border:1px solid #f4c4b8;}
+.tipo-fce{background:#e3eef7;color:var(--accent2);border:1px solid #b8d4ea;}
+.tipo-fse{background:#fef3e2;color:var(--warning);border:1px solid #f0d9a8;}
+.card-info{display:flex;flex-direction:column;gap:4px;}
+.card-nombre{font-size:14px;font-weight:500;}
+.card-meta{font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;}
+.card-estado{font-family:var(--mono);font-size:9px;margin-top:2px;}
+.card-total{font-family:var(--mono);font-size:17px;font-weight:700;text-align:right;}
+.card-total-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-align:right;}
+.btn-card{padding:9px 16px;background:var(--text);color:#fff;border:none;border-radius:3px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:background .15s;white-space:nowrap;}
+.btn-card:hover{background:var(--accent);}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 0;gap:12px;color:var(--muted);}
+.empty .ico{font-size:44px;opacity:.22;}
+.empty p{font-family:var(--mono);font-size:11px;}
+.modo-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1px;}
+.modo-badge.portal{background:#e8f4ff;color:var(--accent2);border:1px solid #b8d4ea;}
+.modo-badge.manual{background:#fde8e3;color:var(--accent);border:1px solid #f4c4b8;}
+.modo-badge.demo{background:#fff8e8;color:var(--warning);border:1px solid #f0d9a8;}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(26,24,20,.75);backdrop-filter:blur(3px);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:6px;width:460px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.3);}
+.m-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--surface2);flex-shrink:0;}
+.m-head h3{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.m-x{background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1;}
+.m-x:hover{color:var(--text);}
+.m-body{overflow-y:auto;flex:1;padding:20px;background:#fff;}
+.m-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;background:var(--surface2);flex-shrink:0;}
+.btn-print{padding:9px 22px;background:var(--accent);color:#fff;border:none;border-radius:3px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:background .15s;}
+.btn-print:hover{background:#a02d14;}
+.btn-mc{padding:9px 18px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:3px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;}
+.btn-mc:hover{border-color:var(--text);color:var(--text);}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin 1s linear infinite;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <button class="hamburger" id="hamb" onclick="toggleDrawer()">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="logo">Grupo<span>RVQ</span></div>
+    <div class="logo-sub">Reimpresión DTE</div>
+  </div>
+  <div class="h-right">
+    <div class="stxt" id="stxt"></div>
+    <div class="sdot" id="sdot"></div>
+  </div>
+</header>
+
+<!-- DRAWER -->
+<div class="d-overlay" id="d-overlay" onclick="toggleDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="d-head">
+    <h2>⚙ Configuración</h2>
+    <button class="d-close" onclick="toggleDrawer()">×</button>
+  </div>
+  <div class="d-body">
+    <div class="d-section">
+      <div class="sec-title">Servidor</div>
+      <div class="fld">
+        <label>URL base del portal</label>
+        <input type="text" id="cfg-base" value="http://216.184.103.211:8080/cliente">
+      </div>
+    </div>
+    <div class="d-section">
+      <div class="sec-title">Modos de uso</div>
+      <div class="note-info">
+        <b>Portal Web:</b> Abre el portal en un iframe integrado. Haz login y busca facturas normalmente. Si el navegador bloquea el acceso (CORS), usa JSON Manual.<br><br>
+        <b>Acceso Directo:</b> Intenta conectarse a la API. Requiere que el servidor permita CORS desde este origen.<br><br>
+        <b>JSON Manual:</b> Descarga el JSON del portal manualmente y arrástralo aquí para generar el ticket.
+      </div>
+    </div>
+    <div class="d-section">
+      <div class="sec-title">Log del sistema</div>
+      <div class="log-box" id="log-box"><span class="inf">// En espera...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="steps">
+    <div class="step active" id="st1">1 — Modo</div>
+    <div class="step" id="st2">2 — Documentos</div>
+    <div class="step" id="st3">3 — Ticket</div>
+  </div>
+
+  <div class="step-card" id="card-modo">
+    <div class="step-label">// Elige cómo obtener los datos DTE</div>
+
+    <div class="tabs">
+      <div class="tab active" id="tab-portal"  onclick="setTab('portal')">🌐 Portal Web</div>
+      <div class="tab" id="tab-directo" onclick="setTab('directo')">⚡ Acceso Directo</div>
+      <div class="tab" id="tab-json"    onclick="setTab('json')">📄 JSON Manual</div>
+      <div class="tab" id="tab-demo"    onclick="setTab('demo')">🎭 Demo</div>
+    </div>
+
+    <!-- ── TAB PORTAL ── -->
+    <div class="tab-panel active" id="panel-portal">
+      <div class="note-info" style="margin-bottom:16px">
+        El portal se abre integrado aquí. Haz login con NRC y teléfono, busca por fecha,
+        y presiona <b>"📥 Cargar DTEs"</b>. Si ves error CORS, descarga el JSON manualmente
+        y usa la pestaña <b>JSON Manual</b>.
+      </div>
+      <div class="actions" style="margin-bottom:14px">
+        <button class="btn btn-blue" onclick="abrirPortal()">🌐 Abrir Portal</button>
+        <button class="btn btn-success" id="btn-cap" onclick="capturarIframe()" style="display:none">📥 Cargar DTEs</button>
+        <button class="btn btn-ghost" id="btn-ciframe" onclick="cerrarPortal()" style="display:none">✕ Cerrar</button>
+        <button class="btn btn-ghost" id="btn-nueva-tab" onclick="abrirNuevaTab()" style="display:none">↗ Nueva pestaña</button>
+      </div>
+      <div id="iframe-area" style="display:none">
+        <div class="iframe-container">
+          <div class="iframe-header">
+            <span class="lbl">🔐 PORTAL DTE — GrupoRVQ</span>
+            <span class="url" id="iframe-url-txt"></span>
+          </div>
+          <iframe id="portal-iframe" src="about:blank"
+            sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-top-navigation"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB ACCESO DIRECTO ── -->
+    <div class="tab-panel" id="panel-directo">
+      <div class="note-info" style="margin-bottom:16px">
+        Intenta hacer login y buscar directamente via API. Si el servidor bloquea por CORS
+        verás un error — en ese caso usa Portal Web o JSON Manual.
+      </div>
+      <div class="login-grid" id="login-grid-d">
+        <div class="fld">
+          <label>NRC</label>
+          <input type="text" id="nrc" placeholder="316046-1" autocomplete="off">
+        </div>
+        <div class="fld">
+          <label>Teléfono</label>
+          <input type="text" id="tel" placeholder="69242552" autocomplete="off">
+        </div>
+      </div>
+      <div class="actions" id="actions-login">
+        <button class="btn btn-primary" id="btn-login" onclick="doLogin()">Conectar</button>
+      </div>
+      <div id="card-search-d" style="display:none">
+        <div class="step-label" style="margin-bottom:12px;margin-top:20px">
+          // Buscar — <span id="label-cliente" style="color:var(--accent)"></span>
+        </div>
+        <div class="search-grid">
+          <div class="fld">
+            <label>Fecha desde</label>
+            <input type="date" id="f-desde">
+          </div>
+          <div class="fld">
+            <label>Fecha hasta</label>
+            <input type="date" id="f-hasta">
+          </div>
+          <div class="fld">
+            <label>N° Único (opc.)</label>
+            <input type="text" id="f-founico" placeholder="117661">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-dark" onclick="buscarHoy()">Hoy</button>
+          <button class="btn btn-primary" id="btn-buscar" onclick="buscarFacturas()">Buscar</button>
+          <button class="btn btn-ghost" onclick="salirDirecto()">← Salir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB JSON MANUAL ── -->
+    <div class="tab-panel" id="panel-json">
+      <div class="note" style="margin-bottom:14px">
+        <b>Cómo obtener el JSON:</b> Abre el portal → Login → Busca la factura → 
+        botón <b>"Descargar JSON"</b> → arrastra el archivo aquí.
+      </div>
+      <div class="json-drop" id="json-drop"
+        onclick="document.getElementById('json-file').click()"
+        ondragover="event.preventDefault();this.classList.add('dragover')"
+        ondragleave="this.classList.remove('dragover')"
+        ondrop="handleDrop(event)">
+        <div class="ico">📂</div>
+        <p>Arrastra el <b>archivo .json</b> aquí<br>o haz clic para seleccionar</p>
+        <input type="file" accept=".json,application/json" style="display:none"
+          id="json-file" onchange="handleFileInput(event)">
+      </div>
+      <textarea class="json-input" id="json-raw"
+        placeholder='O pega el JSON aquí directamente...
+Puede ser un DTE individual {identificacion:{...}, ...} o un array [{...}, {...}]'></textarea>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn btn-primary" onclick="procesarJsonManual()">✓ Procesar JSON</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('json-raw').value=''">Limpiar</button>
+      </div>
+    </div>
+
+    <!-- ── TAB DEMO ── -->
+    <div class="tab-panel" id="panel-demo">
+      <div class="note" style="margin-bottom:14px">
+        Datos de ejemplo para probar el formato de ticket sin conexión al servidor.
+      </div>
+      <div class="fld" style="max-width:200px;margin-bottom:14px">
+        <label>Fecha demo</label>
+        <input type="date" id="demo-fecha">
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="cargarDemo()">▶ Cargar Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="results-area"></div>
+</div>
+
+<!-- MODAL TICKET -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="m-head">
+      <h3 id="modal-title">Vista previa — Ticket DTE</h3>
+      <button class="m-x" onclick="cerrarModal()">×</button>
+    </div>
+    <div class="m-body"><div id="ticket-preview"></div></div>
+    <div class="m-foot">
+      <button class="btn-mc" onclick="cerrarModal()">Cerrar</button>
+      <button class="btn-print" onclick="imprimirTicket()">🖨 Imprimir ticket</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TIPO_DTE = {'01':'FSE','03':'CCF','04':'NR','05':'ND','06':'NC','11':'FCE'};
+let resultados  = [];
+let dteActual   = null;
+let sessionData = {};
+let clienteInfo = {};
+
+window.addEventListener('DOMContentLoaded', () => {
+  const h = new Date().toISOString().split('T')[0];
+  document.getElementById('f-desde').value = h;
+  document.getElementById('f-hasta').value = h;
+  document.getElementById('demo-fecha').value = h;
+  ['nrc','tel'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+  });
+});
+
+function base() { return (document.getElementById('cfg-base')?.value||'').replace(/\/+$/,''); }
+function hoy()  { return new Date().toISOString().split('T')[0]; }
+
+function toggleDrawer() {
+  ['drawer','d-overlay','hamb'].forEach(id => document.getElementById(id).classList.toggle('open'));
+}
+function setDot(state, txt='') {
+  document.getElementById('sdot').className = 'sdot ' + state;
+  document.getElementById('stxt').textContent = txt;
+}
+function setStep(n) {
+  ['st1','st2','st3'].forEach((id,i) => {
+    document.getElementById(id).className = 'step' + (i+1 < n ? ' done' : i+1===n ? ' active' : '');
+  });
+}
+function log(msg, type='') {
+  const box = document.getElementById('log-box');
+  const d = document.createElement('div');
+  d.className = type;
+  d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+  if (box.children.length > 100) box.removeChild(box.children[0]);
+}
+function setTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('panel-'+tab).classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// MODO PORTAL IFRAME
+// ══════════════════════════════════════════
+function abrirPortal() {
+  const url = `${base()}/index.php`;
+  document.getElementById('portal-iframe').src = url;
+  document.getElementById('iframe-url-txt').textContent = url;
+  document.getElementById('iframe-area').style.display = 'block';
+  document.getElementById('btn-cap').style.display = '';
+  document.getElementById('btn-ciframe').style.display = '';
+  document.getElementById('btn-nueva-tab').style.display = '';
+  setDot('online','Portal abierto');
+  setStep(2);
+  log(`Portal abierto: ${url}`,'ok');
+  log('ℹ Haz login en el portal, busca por fecha, y luego presiona "📥 Cargar DTEs"','inf');
+}
+
+function cerrarPortal() {
+  document.getElementById('portal-iframe').src = 'about:blank';
+  document.getElementById('iframe-area').style.display = 'none';
+  document.getElementById('btn-cap').style.display = 'none';
+  document.getElementById('btn-ciframe').style.display = 'none';
+  document.getElementById('btn-nueva-tab').style.display = 'none';
+  setDot('',''); setStep(1);
+}
+
+function abrirNuevaTab() {
+  window.open(`${base()}/index.php`, '_blank');
+}
+
+async function capturarIframe() {
+  const ifr = document.getElementById('portal-iframe');
+  setDot('loading','Capturando...');
+  log('Intentando capturar datos del portal...');
+
+  try {
+    // Intentar acceso mismo origen
+    const iDoc = ifr.contentDocument || ifr.contentWindow?.document;
+    if (!iDoc || iDoc.location.href === 'about:blank') throw new Error('Portal no cargado');
+
+    const html = iDoc.documentElement.outerHTML;
+    log(`HTML capturado: ${html.length} bytes`);
+
+    // Buscar links directos a JSON
+    const jsonLinks = [];
+    iDoc.querySelectorAll('a[href]').forEach(a => {
+      const h = a.getAttribute('href') || '';
+      if (/json|dte|descargar|download/i.test(h)) {
+        try { jsonLinks.push(new URL(h, ifr.src).href); } catch(e) {}
+      }
+    });
+    // También buscar botones con data-url
+    iDoc.querySelectorAll('[data-url],[data-json],[data-href]').forEach(el => {
+      const u = el.dataset.url || el.dataset.json || el.dataset.href;
+      if (u) try { jsonLinks.push(new URL(u, ifr.src).href); } catch(e) {}
+    });
+
+    log(`Links JSON encontrados: ${jsonLinks.length}`);
+
+    if (jsonLinks.length > 0) {
+      const docs = [];
+      for (const url of jsonLinks.slice(0, 50)) {
+        try {
+          const r = await fetch(url, { credentials:'include', signal:AbortSignal.timeout(10000) });
+          if (!r.ok) continue;
+          const ct = r.headers.get('content-type') || '';
+          if (ct.includes('json')) {
+            const j = await r.json();
+            const parsed = normalizarDTE(j);
+            if (parsed) { docs.push(parsed); log(`✓ DTE: ${url.split('/').pop()}`,'ok'); }
+            else {
+              const lista = normalizarLista(j);
+              if (lista.length) lista.forEach(d => docs.push(d));
+            }
+          }
+        } catch(e) { log(`  skip: ${e.message}`); }
+      }
+      if (docs.length) { renderResultados(docs); setDot('online','Listo'); return; }
+    }
+
+    // Extraer tabla HTML
+    const extraidos = extraerDTEDeHTML(html, ifr.src);
+    if (extraidos.length) {
+      log(`✓ ${extraidos.length} fila(s) extraída(s) de la tabla`,'ok');
+      renderResultados(extraidos); setDot('online','Listo'); return;
+    }
+
+    log('⚠ No se encontraron DTEs en la página actual.','er');
+    log('→ Asegúrate de que los resultados estén visibles en el portal.','inf');
+    setDot('error','Sin datos');
+
+  } catch(e) {
+    log(`✗ ${e.message}`,'er');
+    const esCORS = /cross-origin|SecurityError|origin|Permission/i.test(e.message);
+    if (esCORS) {
+      log('→ Bloqueo CORS. Solución: usa la pestaña "JSON Manual"','inf');
+      setDot('error','CORS');
+      mostrarGuiaCORS();
+    } else {
+      setDot('error','Error');
+    }
+  }
+}
+
+function mostrarGuiaCORS() {
+  document.getElementById('results-area').innerHTML = `
+  <div class="step-card">
+    <div class="step-label">// Obtener JSON manualmente</div>
+    <div class="note" style="margin-bottom:14px">
+      El navegador bloquea el acceso al portal por política CORS (los dos sitios están en dominios diferentes).
+      Sigue estos pasos:
+    </div>
+    <ol style="font-family:var(--mono);font-size:11px;line-height:2.2;padding-left:20px;margin-bottom:16px">
+      <li>Abre el portal en una nueva pestaña (botón abajo)</li>
+      <li>Haz login con tu NRC y teléfono</li>
+      <li>Busca las facturas por fecha</li>
+      <li>En cada factura, presiona <b>"Descargar JSON"</b></li>
+      <li>Regresa aquí y ve a la pestaña <b>📄 JSON Manual</b></li>
+      <li>Arrastra el archivo descargado o pega el contenido</li>
+    </ol>
+    <div class="actions">
+      <button class="btn btn-blue" onclick="abrirNuevaTab()">↗ Abrir Portal en nueva pestaña</button>
+      <button class="btn btn-primary" onclick="setTab('json')">📄 Ir a JSON Manual</button>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+// MODO ACCESO DIRECTO
+// ══════════════════════════════════════════
+async function doLogin() {
+  const nrc = document.getElementById('nrc').value.trim();
+  const tel = document.getElementById('tel').value.trim();
+  if (!nrc || !tel) { log('⚠ Ingresa NRC y teléfono','inf'); return; }
+  const btn = document.getElementById('btn-login');
+  btn.disabled = true; btn.textContent = 'Conectando...';
+  setDot('loading','Conectando...'); log(`Login NRC:${nrc} TEL:${tel}`);
+  try {
+    const url = `${base()}/index.php`;
+    const fd = new FormData();
+    const nrcClean = nrc.replace(/\D/g,'');
+    ['nrc','nrc_cliente'].forEach(k => fd.append(k, nrcClean));
+    ['telefono','tel','phone'].forEach(k => fd.append(k, tel));
+    const r = await fetch(url, { method:'POST', body:fd, credentials:'include', redirect:'follow', signal:AbortSignal.timeout(10000) });
+    log(`HTTP ${r.status} — ${r.url}`);
+    const html = await r.text();
+    const doc2 = new DOMParser().parseFromString(html, 'text/html');
+    if (!detectLoginFailed(doc2, html)) {
+      sessionData = { nrc, tel, html, url: r.url };
+      loginOk(nrc, tel, doc2);
+    } else {
+      // Intentar JSON
+      const rj = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({nrc:nrcClean, telefono:tel, tel}), credentials:'include', signal:AbortSignal.timeout(8000) });
+      const jd = await rj.json().catch(()=>null);
+      if (jd && (jd.success||jd.token||jd.ok||jd.estado==='ok')) {
+        sessionData = { ...jd, nrc, tel }; loginOk(nrc, tel, doc2);
+      } else {
+        log('✗ Login fallido — verifica NRC y teléfono','er'); setDot('error','Error login');
+      }
+    }
+  } catch(e) {
+    log(`✗ ${e.message}`,'er');
+    setDot('error','CORS / Sin conexión');
+    log('→ Usa el modo "Portal Web" o "JSON Manual"','inf');
+  }
+  btn.disabled = false; btn.textContent = 'Conectar';
+}
+
+function detectLoginFailed(doc, html) {
+  const form = doc.querySelector('input[name="nrc"],input[name="telefono"],input[name="tel"],form#login,.login-form');
+  const err  = doc.querySelector('.error,.alert-danger,#error-msg') ||
+    /incorrecto|invalid|no encontrado/i.test(html);
+  return !!(form || err);
+}
+
+function loginOk(nrc, tel, doc) {
+  log(`✓ Sesión iniciada NRC:${nrc}`,'ok'); setDot('online','Online'); setStep(2);
+  let nombre = nrc;
+  if (doc) { const el = doc.querySelector('.cliente-nombre,.nombre,.welcome,#cliente-name,.user-name,h1,h2'); if (el) nombre = el.textContent.trim()||nrc; }
+  clienteInfo = { nrc, tel, nombre };
+  document.getElementById('label-cliente').textContent = `NRC ${nrc}`;
+  document.getElementById('login-grid-d').style.display = 'none';
+  document.getElementById('actions-login').style.display = 'none';
+  document.getElementById('card-search-d').style.display = 'block';
+  document.getElementById('results-area').innerHTML = `<div class="empty"><div class="ico">📅</div><p>// Selecciona fecha y presiona Buscar</p></div>`;
+}
+
+function salirDirecto() {
+  sessionData = {}; clienteInfo = {};
+  document.getElementById('login-grid-d').style.display = '';
+  document.getElementById('actions-login').style.display = '';
+  document.getElementById('card-search-d').style.display = 'none';
+  document.getElementById('nrc').value = '';
+  document.getElementById('tel').value = '';
+  document.getElementById('results-area').innerHTML = '';
+  setStep(1); setDot('','');
+}
+
+async function buscarHoy() {
+  const h = hoy();
+  document.getElementById('f-desde').value = h;
+  document.getElementById('f-hasta').value = h;
+  await buscarFacturas();
+}
+
+async function buscarFacturas() {
+  const desde   = document.getElementById('f-desde').value;
+  const hasta   = document.getElementById('f-hasta').value;
+  const founico = document.getElementById('f-founico').value.trim();
+  const btn = document.getElementById('btn-buscar');
+  btn.disabled = true; setDot('loading','Buscando...');
+  document.getElementById('results-area').innerHTML = `<div class="empty"><div class="ico spin">⏳</div><p>// Consultando...</p></div>`;
+  log(`Búsqueda: ${desde} → ${hasta}`);
+  try {
+    const b = base();
+    const p = new URLSearchParams({ fecha_desde:desde, fecha_hasta:hasta, desde, hasta, fecha:desde, nrc:sessionData.nrc||'' });
+    if (founico) p.set('no_unico', founico);
+    const rutas = [
+      `${b}/facturas.php?${p}`,`${b}/documentos.php?${p}`,`${b}/dte.php?${p}`,
+      `${b}/api/facturas?${p}`,`${b}/consulta.php?${p}`,`${b}/index.php?accion=facturas&${p}`,
+      `${b}/index.php?page=facturas&${p}`,`${b}/index.php?seccion=facturas&${p}`,
+      `${b}/index.php?view=facturas&${p}`,
+    ];
+    let data = null;
+    for (const url of rutas) {
+      try {
+        log(`→ ${url.split('?')[0].split('/').pop()}`);
+        const r = await fetch(url, { credentials:'include', signal:AbortSignal.timeout(7000) });
+        if (!r.ok) continue;
+        const ct = r.headers.get('content-type')||'';
+        if (ct.includes('json')) { data = normalizarLista(await r.json()); }
+        else { data = extraerDTEDeHTML(await r.text(), b); }
+        if (data?.length) { log(`✓ ${url.split('/').pop().split('?')[0]}`,'ok'); break; }
+      } catch(e) { /* continúa */ }
+    }
+    if (data?.length) { log(`✓ ${data.length} documento(s)`,'ok'); setDot('online','Listo'); renderResultados(data); }
+    else { log('ℹ Sin resultados','inf'); setDot('error','Sin datos'); document.getElementById('results-area').innerHTML = `<div class="empty"><div class="ico">🔍</div><p>// Sin facturas para ese período</p></div>`; }
+  } catch(e) { log(`✗ ${e.message}`,'er'); setDot('error','Error'); }
+  btn.disabled = false;
+}
+
+// ══════════════════════════════════════════
+// JSON MANUAL
+// ══════════════════════════════════════════
+function handleDrop(event) {
+  event.preventDefault();
+  document.getElementById('json-drop').classList.remove('dragover');
+  const file = event.dataTransfer.files[0];
+  if (file) leerArchivo(file);
+}
+function handleFileInput(e) { const f = e.target.files[0]; if (f) leerArchivo(f); }
+function leerArchivo(file) {
+  log(`Archivo: ${file.name} (${(file.size/1024).toFixed(1)}KB)`);
+  const r = new FileReader();
+  r.onload = e => { document.getElementById('json-raw').value = e.target.result; log('✓ Cargado — presiona Procesar','ok'); };
+  r.readAsText(file, 'utf-8');
+}
+
+function procesarJsonManual() {
+  const raw = document.getElementById('json-raw').value.trim();
+  if (!raw) { log('⚠ No hay JSON','inf'); return; }
+  try {
+    let parsed = JSON.parse(raw);
+    // Manejar envoltura {stdout:"...", returncode:0}
+    if (parsed?.stdout && typeof parsed.stdout === 'string') {
+      try { parsed = JSON.parse(parsed.stdout); } catch(e) {}
+    }
+    let docs = normalizarLista(parsed);
+    if (!docs.length && parsed?.identificacion) docs = [parsed];
+    if (!docs.length) { log('⚠ Estructura no reconocida','er'); log('→ Debe ser un DTE o array de DTEs','inf'); return; }
+    log(`✓ ${docs.length} documento(s) procesado(s)`,'ok');
+    clienteInfo = { nrc: docs[0]?.receptor?.nrc||'', nombre: docs[0]?.receptor?.nombre||'Cliente', tel: docs[0]?.receptor?.telefono||'' };
+    renderResultados(docs);
+  } catch(e) {
+    log(`✗ JSON inválido: ${e.message}`,'er');
+    log('→ Verifica que el JSON esté completo','inf');
+  }
+}
+
+// ══════════════════════════════════════════
+// DEMO
+// ══════════════════════════════════════════
+function cargarDemo() {
+  const fecha = document.getElementById('demo-fecha').value || hoy();
+  clienteInfo = { nrc:'3160461', nombre:'TOMAS ALCIDES CRUZ RIVAS', tel:'69242552' };
+  log(`Demo cargada — ${fecha}`,'ok');
+  renderResultados(generarDemo(fecha));
+}
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+function normalizarLista(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  if (raw.identificacion) return [raw];
+  return raw.data || raw.facturas || raw.documentos || raw.resultado || raw.dtes || raw.items || [];
+}
+function normalizarDTE(raw) {
+  if (!raw) return null;
+  if (raw.stdout) try { raw = JSON.parse(raw.stdout); } catch(e) {}
+  if (raw.identificacion) return raw;
+  if (raw.data?.identificacion) return raw.data;
+  return null;
+}
+function extraerDTEDeHTML(html, baseUrl) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const rows = doc.querySelectorAll('tr,.factura-row,.documento-row,.dte-row');
+  const items = [];
+  rows.forEach(row => {
+    const cells = row.querySelectorAll('td');
+    if (cells.length < 2) return;
+    const jsonLink = row.querySelector('a[href*="json"],a[href*="dte"],button[data-json],[data-url]');
+    const texts = Array.from(cells).map(c => c.textContent.trim());
+    const jsonUrl = jsonLink ? (() => { try { return new URL(jsonLink.getAttribute('href')||jsonLink.dataset.url, baseUrl).href; } catch(e){ return null; } })() : null;
+    items.push({
+      _html:true, _jsonUrl:jsonUrl, _rawTexts:texts,
+      identificacion:{ fecEmi:texts.find(t=>/\d{4}-\d{2}-\d{2}/.test(t))||'', tipoDte:'03' },
+      receptor:{ nombre:texts[1]||'' },
+      resumen:{ totalPagar:parseFloat((texts.find(t=>/^\$?\d/.test(t))||'0').replace(/[$,]/g,''))||0 },
+      apendice:[{campo:'NO_UNICO',etiqueta:'NO_UNICO',valor:texts[0]||'-'}]
+    });
+  });
+  return items;
+}
+
+// ══════════════════════════════════════════
+// RENDER RESULTADOS
+// ══════════════════════════════════════════
+function renderResultados(docs) {
+  resultados = docs;
+  const area = document.getElementById('results-area');
+  if (!docs.length) { area.innerHTML='<div class="empty"><div class="ico">🔍</div><p>// Sin documentos</p></div>'; return; }
+  const esDemo = !!docs[0]?._demo;
+  const badgeTxt = esDemo ? '⚠ DEMO' : (docs[0]?._html ? '🌐 Portal' : '📄 JSON');
+  const badgeCls = esDemo ? 'demo' : (docs[0]?._html ? 'portal' : 'manual');
+  let html = `<div class="res-meta"><div class="res-label">DTE — <span>${docs.length}</span> resultado(s)</div><div class="modo-badge ${badgeCls}">${badgeTxt}</div></div><div class="cards">`;
+  docs.forEach((d,i) => {
+    const id  = d.identificacion||{};
+    const rec = d.receptor||{};
+    const res = d.resumen||{};
+    const app = d.apendice||[];
+    const noUnico  = app.find(a=>a.campo==='NO_UNICO')?.valor||'-';
+    const sucursal = app.find(a=>a.campo==='SUCURSAL')?.valor||'';
+    const tipo = TIPO_DTE[id.tipoDte]||id.tipoDte||'DTE';
+    const tc   = tipo==='CCF'?'tipo-ccf':tipo==='FCE'?'tipo-fce':'tipo-fse';
+    const estado = d.respuestaHacienda?.estado||'PROCESADO';
+    html += `<div class="card">
+      <div><div class="card-tipo ${tc}">${tipo}</div><div class="card-num">#${esc(noUnico)}</div></div>
+      <div class="card-info">
+        <div class="card-nombre">${esc(rec.nombre||clienteInfo.nombre||'—')}</div>
+        <div class="card-meta">
+          <span>📅 ${id.fecEmi||''} ${id.horEmi||''}</span>
+          <span>NRC: ${fmtNRC(rec.nrc||clienteInfo.nrc)}</span>
+          ${sucursal?`<span>📍 ${esc(sucursal)}</span>`:''}
+        </div>
+        <div class="card-estado" style="color:${estado==='PROCESADO'?'var(--success)':'var(--muted)'}">● ${esc(estado)}</div>
+      </div>
+      <div><div class="card-total-lbl">TOTAL</div><div class="card-total">$${(res.totalPagar||0).toFixed(2)}</div></div>
+      <button class="btn-card" onclick="verTicket(${i})">🖨 Ver / Imprimir</button>
+    </div>`;
+  });
+  html += '</div>';
+  area.innerHTML = html;
+  setStep(3); setDot('online','Listo');
+}
+
+// ══════════════════════════════════════════
+// VER TICKET
+// ══════════════════════════════════════════
+async function verTicket(i) {
+  let d = resultados[i];
+  if (d._html && d._jsonUrl) {
+    setDot('loading','Descargando JSON...');
+    log(`Descargando: ${d._jsonUrl}`);
+    try {
+      const r = await fetch(d._jsonUrl, { credentials:'include', signal:AbortSignal.timeout(12000) });
+      if (r.ok) {
+        const raw = await r.json();
+        const parsed = normalizarDTE(raw) || raw;
+        d = { ...parsed, _sourceUrl: d._jsonUrl };
+        resultados[i] = d;
+        log('✓ JSON descargado','ok');
+      }
+    } catch(e) { log(`⚠ ${e.message}`,'inf'); }
+    setDot('online','Listo');
+  }
+  dteActual = d;
+  document.getElementById('ticket-preview').innerHTML = buildTicketHTML(d);
+  setTimeout(() => {
+    const div = document.getElementById('qr-prev');
+    if (div) {
+      const id = d.identificacion||{};
+      const qrUrl = `https://admin.factura.gob.sv/consultaPublica?ambiente=${id.ambiente||'01'}&codGen=${id.codigoGeneracion}&fechaEmi=${id.fecEmi}`;
+      try { new QRCode(div,{text:qrUrl,width:130,height:130,colorDark:'#000',colorLight:'#fff'}); } catch(e){}
+    }
+  }, 60);
+  const id = d.identificacion||{};
+  const noUnico = (d.apendice||[]).find(a=>a.campo==='NO_UNICO')?.valor||'';
+  document.getElementById('modal-title').textContent = `Ticket — ${TIPO_DTE[id.tipoDte]||id.tipoDte||'DTE'} #${noUnico}`;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function cerrarModal() { document.getElementById('overlay').classList.remove('open'); }
+
+// ══════════════════════════════════════════
+// BUILD TICKET (preview)
+// ══════════════════════════════════════════
+function buildTicketHTML(d) {
+  const id   = d.identificacion||{};
+  const em   = d.emisor||{};
+  const rec  = d.receptor||{};
+  const res  = d.resumen||{};
+  const app  = d.apendice||[];
+  const items= d.cuerpoDocumento||[];
+  const trib = res.tributos||[];
+  const noUnico  = app.find(a=>a.campo==='NO_UNICO')?.valor||'-';
+  const empleado = app.find(a=>a.campo==='EMP')?.valor||'-';
+  const sucursal = app.find(a=>a.campo==='SUCURSAL')?.valor||'';
+  const tipo = TIPO_DTE[id.tipoDte]||id.tipoDte||'-';
+  const pagoLabel = res.pagos?.[0]?.codigo==='01'?'EFE':(res.pagos?.[0]?.codigo||'EFE');
+  const S = '*'.repeat(40), S2 = '='.repeat(40), L = '-'.repeat(40);
+  let txt = '';
+  txt += `CODIGO GENERACION:\n${id.codigoGeneracion||''}\n`;
+  txt += `NO CONTROL:\n${id.numeroControl||''}\n`;
+  txt += `SELLO:\n${d.selloRecibido||''}\n`;
+  txt += `${S}\n**           GrupoRVQ            **\n`;
+  txt += ` ** ${em.nombre||''} **\n`;
+  if (sucursal) txt += `       ${sucursal}\n`;
+  txt += `DIR: ${em.direccion?.complemento||''}\nNRC: ${fmtNRC(em.nrc)}\nNIT: ${fmtNIT(em.nit)}\n`;
+  txt += `GIRO: ${em.descActividad||''}\n${S}\n***       DATOS DEL CLIENTE       ***\n${S}\n`;
+  txt += `NRC: ${fmtNRC(rec.nrc||clienteInfo.nrc)}\nNIT: ${fmtNIT(rec.nit)}\n`;
+  txt += `NOMBRE: ${rec.nombre||clienteInfo.nombre||''}\n`;
+  txt += `DIR: ${rec.direccion?.complemento||''}\nTEL: ${rec.telefono||clienteInfo.tel||''}\nCORREO: ${rec.correo||''}\n`;
+  txt += `${S}\n    NO ES UN DOCUMENTO FISCAL\n  PARA CONSULTAS ESCRIBE AL CORREO\n    soporte.dte@gruporvq.com\n         2522-8849\n`;
+  txt += `${S}\n${id.fecEmi||''} ${id.horEmi||''}\n`;
+  txt += `TIPO DOC: ${tipo}       EMPLEADO: ${empleado}\n#NO_UNICO: ${noUnico}       CAJA: 1\n${L}\n`;
+  items.forEach(it => {
+    txt += `\n${it.descripcion||''}\n${(it.cantidad||0).toFixed(5)} x $${(it.precioUni||0).toFixed(6)}\n`;
+    if (it.ventaGravada) txt += `  Subtotal: $${(it.ventaGravada||0).toFixed(2)}\n`;
+  });
+  if (trib.length) { txt += `${L}\n`; trib.forEach(t => { txt += `${t.descripcion||t.codigo}: $${(t.valor||0).toFixed(2)}\n`; }); }
+  txt += `${L}\nTOTAL: $${(res.totalPagar||0).toFixed(2)}\n${L}\n## FORMAS DE PAGO ##\n`;
+  txt += `${pagoLabel}: $${(res.pagos?.[0]?.montoPago||res.totalPagar||0).toFixed(2)}\n${S2}\n        Documento DTE\n          V0.5.0\n${S2}\n`;
+  return `<pre style="font-family:'Courier New',monospace;font-size:11px;line-height:1.5;color:#111;white-space:pre-wrap;word-break:break-word">${esc(txt)}</pre>
+<div style="text-align:center;margin-top:10px"><div id="qr-prev" style="display:inline-block"></div></div>
+<div style="text-align:center;font-family:'Courier New',monospace;font-size:10px;color:#555;margin-top:4px;font-style:italic">Escanea para descargar tu DTE</div>`;
+}
+
+// ══════════════════════════════════════════
+// IMPRIMIR (76mm)
+// ══════════════════════════════════════════
+function imprimirTicket() {
+  if (!dteActual) return;
+  const d = dteActual;
+  const id = d.identificacion||{}, em = d.emisor||{}, rec = d.receptor||{};
+  const res = d.resumen||{}, app = d.apendice||[], items = d.cuerpoDocumento||[], trib = res.tributos||[];
+  const noUnico  = app.find(a=>a.campo==='NO_UNICO')?.valor||'-';
+  const empleado = app.find(a=>a.campo==='EMP')?.valor||'-';
+  const sucursal = app.find(a=>a.campo==='SUCURSAL')?.valor||'';
+  const tipo = TIPO_DTE[id.tipoDte]||id.tipoDte||'-';
+  const pagoLabel = res.pagos?.[0]?.codigo==='01'?'EFE':(res.pagos?.[0]?.codigo||'EFE');
+  const qrUrl = `https://admin.factura.gob.sv/consultaPublica?ambiente=${id.ambiente||'01'}&codGen=${id.codigoGeneracion}&fechaEmi=${id.fecEmi}`;
+  const tmp = document.createElement('div');
+  document.body.appendChild(tmp);
+  try { new QRCode(tmp,{text:qrUrl,width:180,height:180,colorDark:'#000',colorLight:'#fff'}); } catch(e){}
+  setTimeout(() => {
+    const qrImg = tmp.querySelector('canvas')?.toDataURL() || tmp.querySelector('img')?.src || '';
+    document.body.removeChild(tmp);
+    const sep  = '*'.repeat(36);
+    const sep2 = '='.repeat(36);
+    const lin  = '-'.repeat(36);
+    let itemsH = '', tribH = '';
+    items.forEach(it => {
+      itemsH += `<div>${esc(it.descripcion||'')}</div>`;
+      itemsH += `<div>${(it.cantidad||0).toFixed(5)} x $${(it.precioUni||0).toFixed(6)}</div>`;
+      if (it.ventaGravada) itemsH += `<div style="padding-left:6px">Subtotal: $${(it.ventaGravada||0).toFixed(2)}</div>`;
+    });
+    trib.forEach(t => { tribH += `<div>${esc(t.descripcion||t.codigo)}: $${(t.valor||0).toFixed(2)}</div>`; });
+    const win = window.open('','_blank','width=420,height=880');
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+<style>@page{margin:3mm 2mm;size:76mm auto;}body{font-family:'Courier New',Courier,monospace;font-size:9.5pt;width:72mm;margin:0;padding:2mm;color:#000;line-height:1.4;}.c{text-align:center;}.l{text-align:left;}.qr{text-align:center;margin:6px 0;}img{display:block;margin:0 auto;}</style>
+</head><body>
+<div class="l">CODIGO GENERACION:</div>
+<div class="l" style="font-size:7.5pt;word-break:break-all">${esc(id.codigoGeneracion||'')}</div>
+<div class="l">NO CONTROL:</div>
+<div class="l" style="font-size:8pt">${esc(id.numeroControl||'')}</div>
+<div class="l">SELLO:</div>
+<div class="l" style="font-size:7.5pt;word-break:break-all">${esc(d.selloRecibido||'')}</div>
+<div class="c">${sep}</div>
+<div class="c"><b>**           GrupoRVQ            **</b></div>
+<div class="c"><b>** ${esc(em.nombre||'')} **</b></div>
+${sucursal?`<div class="c"><b>${esc(sucursal)}</b></div>`:''}
+<div class="l">DIR: ${esc(em.direccion?.complemento||'')}</div>
+<div class="l">NRC: ${fmtNRC(em.nrc)}</div>
+<div class="l">NIT: ${fmtNIT(em.nit)}</div>
+<div class="l">GIRO: ${esc(em.descActividad||'')}</div>
+<div class="c">${sep}</div>
+<div class="c"><b>***   DATOS DEL CLIENTE   ***</b></div>
+<div class="c">${sep}</div>
+<div class="l">NRC: ${fmtNRC(rec.nrc||clienteInfo.nrc)}</div>
+<div class="l">NIT: ${fmtNIT(rec.nit)}</div>
+<div class="l">NOMBRE: ${esc(rec.nombre||clienteInfo.nombre||'')}</div>
+<div class="l">DIR: ${esc(rec.direccion?.complemento||'')}</div>
+<div class="l">TEL: ${esc(rec.telefono||clienteInfo.tel||'')}</div>
+<div class="l">CORREO: ${esc(rec.correo||'')}</div>
+<div class="c">${sep}</div>
+<div class="c">NO ES UN DOCUMENTO FISCAL</div>
+<div class="c">PARA CONSULTAS ESCRIBE AL CORREO</div>
+<div class="c">soporte.dte@gruporvq.com</div>
+<div class="c">2522-8849</div>
+<div class="c">${sep}</div>
+<div class="l">${esc(id.fecEmi||'')} ${esc(id.horEmi||'')}</div>
+<div class="l">TIPO DOC: ${tipo}       EMPLEADO: ${esc(empleado)}</div>
+<div class="l">#NO_UNICO: ${esc(noUnico)}       CAJA: 1</div>
+<div class="c">${lin}</div>
+${itemsH}
+${tribH?`<div class="c">${lin}</div>${tribH}`:''}
+<div class="c">${lin}</div>
+<div class="l"><b>TOTAL: $${(res.totalPagar||0).toFixed(2)}</b></div>
+<div class="c">${lin}</div>
+<div class="c"><b>## FORMAS DE PAGO ##</b></div>
+<div class="l">${esc(pagoLabel)}: $${(res.pagos?.[0]?.montoPago||res.totalPagar||0).toFixed(2)}</div>
+<div class="c">${sep2}</div><div class="c">Documento DTE</div><div class="c">V0.5.0</div><div class="c">${sep2}</div>
+<div class="qr">${qrImg?`<img src="${qrImg}" width="180" height="180">`:'[QR]'}</div>
+<div class="c" style="font-size:8pt;font-style:italic;margin-top:2px">Escanea para descargar tu DTE</div>
+</body></html>`);
+    win.document.close(); win.focus();
+    setTimeout(()=>win.print(), 600);
+    log('✓ Enviado a impresora','ok');
+  }, 350);
+}
+
+// ══════════════════════════════════════════
+// DEMO DATA
+// ══════════════════════════════════════════
+function generarDemo(fecha) {
+  return [{
+    _demo:true,
+    identificacion:{tipoDte:'03',fecEmi:fecha||hoy(),horEmi:'21:10:41',
+      codigoGeneracion:'2284C3F2-C963-4476-7337-545167448090',
+      numeroControl:'DTE-03-S010P005-000000000016593',ambiente:'01'},
+    emisor:{nombre:'RAMIREZ VENTURA  S.A. DE .C.V',nrc:'1256392',nit:'06141909001034',
+      descActividad:'VENTA DE COMBUSTIBLES, LUBRICANTES Y OTROS (GASOLINERAS)',
+      direccion:{complemento:'KM38 CARRETERA A COMALAPA, SAN LUIS TALPA, LA PAZ'}},
+    receptor:{nombre:'TOMAS ALCIDES CRUZ RIVAS',nrc:'3160461',nit:'08150209851017',
+      telefono:'69242552',correo:'tomasrivascruz81@gmail.com',
+      direccion:{complemento:'CALLE PRINCIPAL AL MUELLE, SAN LUIS LA HERRADURA'}},
+    cuerpoDocumento:[{numItem:1,descripcion:'REGULAR-11',cantidad:50.13928,precioUni:2.911504,ventaGravada:145.98}],
+    resumen:{totalPagar:180,
+      tributos:[
+        {codigo:'20',descripcion:'Impuesto al Valor Agregado 13%',valor:18.98},
+        {codigo:'C8',descripcion:'COTRANS ($0.10 Ctvs. por galón)',valor:5.01},
+        {codigo:'D1',descripcion:'FOVIAL ($0.20 Ctvs. por galón)',valor:10.03}
+      ],
+      pagos:[{codigo:'01',montoPago:180}]},
+    apendice:[
+      {campo:'EMP',etiqueta:'EMPLEADO',valor:'172'},
+      {campo:'NO_UNICO',etiqueta:'NO_UNICO',valor:'117661'},
+      {campo:'OBSERVACION',etiqueta:'OBSERVACION',valor:'-'},
+      {campo:'SUCURSAL',etiqueta:'SUCURSAL',valor:'TEXACO AEROPUERTO'}
+    ],
+    respuestaHacienda:{estado:'PROCESADO'},
+    selloRecibido:'2026F278FCF3254042A2A4979117798448FEZGSN'
+  }];
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function fmtNRC(nrc) {
+  if (!nrc) return '-';
+  const n = String(nrc).replace(/\D/g,'');
+  return n.length > 1 ? n.slice(0,-1)+'-'+n.slice(-1) : String(nrc);
+}
+function fmtNIT(nit) {
+  if (!nit) return '-';
+  const n = String(nit).replace(/\D/g,'');
+  if (n.length===14) return `${n.slice(0,4)}-${n.slice(4,10)}-${n.slice(10,13)}-${n.slice(13)}`;
+  return String(nit);
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
